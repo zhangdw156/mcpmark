@@ -11,16 +11,18 @@ import time
 from typing import Any, Dict, List, Optional, Callable
 from pydantic import AnyUrl
 
+import sys
+
 import httpx
 import litellm
-import nest_asyncio
+
+if sys.version_info < (3, 14):
+    import nest_asyncio
+    nest_asyncio.apply()
 
 from src.logger import get_logger
 from .base_agent import BaseMCPAgent
 from .mcp import MCPStdioServer, MCPHttpServer
-
-# Apply nested asyncio support
-nest_asyncio.apply()
 
 # Configure LiteLLM
 litellm.suppress_debug_info = True
@@ -130,9 +132,18 @@ class MCPMarkAgent(BaseMCPAgent):
                     )
 
             # Apply timeout to the entire execution
-            result = await asyncio.wait_for(
-                _execute_with_strategy(), timeout=self.timeout
-            )
+            exec_task = asyncio.ensure_future(_execute_with_strategy())
+            done, _ = await asyncio.wait({exec_task}, timeout=self.timeout)
+            if not done:
+                exec_task.cancel()
+                try:
+                    await exec_task
+                except (asyncio.CancelledError, Exception):
+                    pass
+                raise asyncio.TimeoutError(
+                    f"Agent execution timed out after {self.timeout}s"
+                )
+            result = exec_task.result()
 
             execution_time = time.time() - start_time
 

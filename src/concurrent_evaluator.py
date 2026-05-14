@@ -250,8 +250,11 @@ class ConcurrentFilesystemEvaluator:
         )
 
         semaphore = asyncio.Semaphore(self.max_concurrency)
-        coros = [self._run_single_task(t, semaphore) for t in pending_tasks]
-        raw_results = await asyncio.gather(*coros, return_exceptions=True)
+        tasks = [
+            asyncio.create_task(self._run_single_task(t, semaphore))
+            for t in pending_tasks
+        ]
+        raw_results = await asyncio.gather(*tasks, return_exceptions=True)
 
         new_results = []
         for i, result in enumerate(raw_results):
