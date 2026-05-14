@@ -1127,14 +1127,9 @@ class MCPMarkAgent(BaseMCPAgent):
             if not test_directory:
                 raise ValueError("Test directory required for filesystem service")
 
-            return MCPStdioServer(
-                command="npx",
-                args=[
-                    "-y",
-                    "@modelcontextprotocol/server-filesystem",
-                    str(test_directory),
-                ],
-            )
+            from src.mcp_server_paths import get_filesystem_server_command
+            cmd, cmd_args = get_filesystem_server_command(test_directory)
+            return MCPStdioServer(command=cmd, args=cmd_args)
 
         elif self.mcp_service in ["playwright", "playwright_webarena"]:
             browser = self.service_config.get("browser", "chromium")

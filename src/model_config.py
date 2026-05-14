@@ -224,6 +224,7 @@ class ModelConfig:
             return {
                 "provider": "openai",
                 "api_key_var": "OPENAI_API_KEY",
+                "base_url_var": "OPENAI_BASE_URL",
                 "litellm_input_model_name": model_name,
             }
         return self.MODEL_CONFIGS[model_name]
